@@ -111,14 +111,17 @@ PHOTON_KNOBS = [
 ]
 
 # ------------------------------------------------------------ events: "when this happens, do that"
-# An event is a spot in the original: an exact line (there once) and where the call goes. The
+# An event is a spot in the original: an exact line (there once) and where the call goes. An anchor
+# may be several lines ("\n" between): they must follow each other, and the spot is the LAST one. The
 # call only QUEUES the event (Remix.On); the actions run at the top of the next Game.OnUpdate
 # (Remix.Flush), so an action never changes the game's lists while the game is looping over them.
 # (event: (words, [(anchor line, "after" | "before", the two values handed over)]))
 SQUAD_EVENTS = {
     "bomber down": [('Squad.Say "BOMBER DOWN! +100"', "after", 'sShot[tS]["x"], sShot[tS]["h"]')],
     "sniper down": [('Squad.Say "SNIPER DOWN! +75"', "after", 'sShot[tS]["x"], sShot[tS]["h"]')],
-    "walker shot": [('FX.Sparks Squad.SX(sEnemy[tK]["x"]), kBase - Squad.H(sEnemy[tK]["x"]) - 18, kZ, 8, "200,80,255"',
+    # (two lines: since the grenades (23 Nov) Squad.NadeBlast has the same Sparks line; the shot's test before it is ours)
+    "walker shot": [('if abs(sEnemy[tK]["x"] - sShot[tS]["x"]) < 12 and sShot[tS]["h"] - Squad.H(sEnemy[tK]["x"]) < 38 then\n'
+                     'FX.Sparks Squad.SX(sEnemy[tK]["x"]), kBase - Squad.H(sEnemy[tK]["x"]) - 18, kZ, 8, "200,80,255"',
                      "before", 'sEnemy[tK]["x"], Squad.H(sEnemy[tK]["x"]) + 18'),
                     ('FX.Sparks Squad.SX(sEnemy[tT]["x"]), kBase - Squad.H(sEnemy[tT]["x"]) - 18, kZ, 8, "200,80,255"',
                      "before", 'sEnemy[tT]["x"], Squad.H(sEnemy[tT]["x"]) + 18')],
@@ -400,7 +403,10 @@ def add_event_calls(text, info, rules):
     lines = text.split("\n")
 
     def spot(anchor):
-        hits = [i for i, l in enumerate(lines) if l.strip() == anchor]
+        want = anchor.split("\n")
+        n = len(want)
+        hits = [i + n - 1 for i in range(len(lines) - n + 1)
+                if [l.strip() for l in lines[i:i + n]] == want]
         if len(hits) != 1:
             raise ValueError("remix: the event line is there %d times (1 expected): has the original changed?\n   %s"
                              % (len(hits), anchor))
