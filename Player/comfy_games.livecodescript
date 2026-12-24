@@ -92,7 +92,9 @@ end CG.Place
 
 -- the game file from the command line: -game <file>, or a .livecodescript file
 function CG.GameArg
+   global gVibeKit        -- the itch.io downloads: a launcher script opened this stack; it says the game, if any
    local tA, tB, tErr
+   if gVibeKit["exe"] is not empty then return gVibeKit["game"]
    try
       put $1 into tA
       put $2 into tB
@@ -106,8 +108,9 @@ end CG.GameArg
 
 -- the folder the program (or, in the IDE, the stack file) is in
 function CG.Home
+   global gVibeKit
    local tPath
-   if the environment is "standalone application" then
+   if the environment is "standalone application" and gVibeKit["exe"] is empty then
       put specialFolderPath("engine") into tPath
    else
       put the effective filename of me into tPath
@@ -894,7 +897,14 @@ function CG.PlayCommand pExe, pFile, pPlatform
 end CG.PlayCommand
 
 function CG.LaunchCopy pFile
+   global gVibeKit
    local tExe, tErr, tCmd, tOut
+   if gVibeKit["exe"] is not empty then
+      put quote & gVibeKit["exe"] & quote && quote & gVibeKit["front"] & quote && "comfy" && quote & pFile & quote into tCmd
+      replace "/" with "\" in tCmd
+      open process tCmd for neither
+      return the result
+   end if
    put the effective filename of me into tExe
    if tExe is empty then return "this program's own file is unknown"
    replace "\" with "/" in pFile
