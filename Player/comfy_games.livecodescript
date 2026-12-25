@@ -106,6 +106,12 @@ function CG.GameArg
    return empty
 end CG.GameArg
 
+-- the file of one of the games listed, by its name; empty: not one of them
+function CG.FileOf pName
+   CG.Scan
+   return sGames[pName]["file"]
+end CG.FileOf
+
 -- the folder the program (or, in the IDE, the stack file) is in
 function CG.Home
    global gVibeKit
@@ -900,8 +906,12 @@ function CG.LaunchCopy pFile
    global gVibeKit
    local tExe, tErr, tCmd, tOut
    if gVibeKit["exe"] is not empty then
-      put quote & gVibeKit["exe"] & quote && quote & gVibeKit["front"] & quote && "comfy" && quote & pFile & quote into tCmd
-      replace "/" with "\" in tCmd
+      -- the game's name, never its file: that program opens no file it is given
+      replace "\" with "/" in pFile
+      set the itemDelimiter to "/"
+      put gVibeKit["exe"] into tExe
+      replace "/" with "\" in tExe
+      put quote & tExe & quote && "comfy" && quote & char 17 to -16 of item -1 of pFile & quote into tCmd
       open process tCmd for neither
       return the result
    end if
